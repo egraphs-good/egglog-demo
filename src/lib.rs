@@ -12,9 +12,21 @@ pub struct Result {
 }
 
 #[wasm_bindgen]
-pub fn run_program(input: &str) -> Result {
+pub fn run_program(input: &str, proofs: bool) -> Result {
     let mut egraph = egglog_experimental::new_experimental_egraph();
+    if proofs {
+        egraph = egraph.with_proofs_enabled();
+    }
     match egraph.parse_and_run_program(Some("web-demo.egg".into()), input) {
+        // TODO: `serialize` does not understand the proof encoding yet: it emits the
+        // internal proof tables and puts every term in its own e-class. Skip it in
+        // proof mode until it does (the page hides the visualization to match).
+        Ok(outputs) if proofs => Result {
+            text: outputs.iter().map(|s| s.to_string()).collect(),
+            dot: "".to_string(),
+            omitted: "".to_string(),
+            json: "{}".to_string(),
+        },
         Ok(outputs) => {
             let output = egraph.serialize(SerializeConfig {
                 max_functions: Some(40),
