@@ -1,6 +1,8 @@
 # Makefile for egglog-demo web build and deploy
 
-.PHONY: all build clean
+.PHONY: all build dist serve clean
+
+PORT ?= 8080
 
 all: build dist
 
@@ -14,6 +16,10 @@ dist: static/examples.json static/ pkg/
 
 tutorial-upstream:
 	git clone https://github.com/egraphs-good/egglog-tutorial.git --depth 1 $@
+
+# Build, then serve the demo at http://localhost:$(PORT).
+serve: all
+	python3 -m http.server $(PORT) --directory dist
 
 static/examples.json: tutorial-upstream
 	./examples.py  > $@

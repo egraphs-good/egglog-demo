@@ -40,14 +40,11 @@ This repository contains the web demo for [egglog](https://github.com/egraphs-go
 
 4. **Serve the static files:**
 
-   You can use any static file server. For example, with Python:
-
    ```fish
-   cd dist
-   python3 -m http.server 8080
+   make serve
    ```
 
-   Then open [http://localhost:8080](http://localhost:8080) in your browser.
+   This builds, then serves `dist/` with Python. Open [http://localhost:8080](http://localhost:8080) in your browser (`make serve PORT=8000` picks another port). Any static file server for `dist/` works too.
 
 ## Repository Structure
 
