@@ -40,14 +40,11 @@ This repository contains the web demo for [egglog](https://github.com/egraphs-go
 
 4. **Serve the static files:**
 
-   You can use any static file server. For example, with Python:
-
    ```fish
-   cd dist
-   python3 -m http.server 8080
+   make serve
    ```
 
-   Then open [http://localhost:8080](http://localhost:8080) in your browser.
+   This builds, then serves `dist/` with Python. Open [http://localhost:8080](http://localhost:8080) in your browser (`make serve PORT=8000` picks another port). Any static file server for `dist/` works too.
 
 ## Repository Structure
 
@@ -64,7 +61,7 @@ The web demo loads its example programs from the `tests` directories of the upst
 make static/examples.json
 ```
 
-This ensures the demo always uses the latest official and experimental egglog examples. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
+This ensures the demo always uses the latest official and experimental egglog examples. Examples in a `proofs` subdirectory (e.g. egglog's `tests/web-demo/proofs/`) are listed under "Proofs" in the dropdown and turn on proof mode when loaded. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
 
 Every night the site is rebuilt on Github Actions and the examples are pulled in.
 

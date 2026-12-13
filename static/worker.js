@@ -7,16 +7,17 @@ async function work() {
 
     // Set callback to handle messages passed to the worker.
     self.onmessage = async event => {
+        const { program, proofs } = event.data;
         try {
             logbuffer = [];
-            let result = run_program(event.data);
+            let result = run_program(program, proofs);
             console.log("Got result from worker", result);
             // Can't send the result directly, since it contains a reference to the
             // wasm memory. Instead, we send the dot and text separately.
-            self.postMessage({ dot: result.dot, text: result.text, log: logbuffer, json: result.json, omitted: result.omitted });
+            self.postMessage({ dot: result.dot, text: result.text, log: logbuffer, json: result.json, omitted: result.omitted, proofs });
         } catch (error) {
             console.log(error);
-            self.postMessage({ dot: "", text: "Something panicked! Check the console logs...", log: logbuffer, json: "{}" });
+            self.postMessage({ dot: "", text: "Something panicked! Check the console logs...", log: logbuffer, json: "{}", proofs });
         }
     };
 }
