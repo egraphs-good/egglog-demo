@@ -38,6 +38,8 @@ This repository contains the web demo for [egglog](https://github.com/egraphs-go
 
    This will generate the necessary `.wasm` and JS files in the `pkg/` directory and copy everything to `dist/`.
 
+   An older checkout may still pin outdated egglog revisions in the ignored `Cargo.lock`. If the build reports that `with_proofs_enabled` is private or examples are stale, run `cargo update` and then `make` again.
+
 4. **Serve the static files:**
 
    ```fish
@@ -61,7 +63,7 @@ The web demo loads its example programs from the `tests` directories of the upst
 make static/examples.json
 ```
 
-This ensures the demo always uses the latest official and experimental egglog examples. Examples in a `proofs` subdirectory (e.g. egglog's `tests/web-demo/proofs/`) are listed under "Proofs" in the dropdown and turn on proof mode when loaded. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
+Examples in a `proofs` subdirectory (e.g. egglog's `tests/web-demo/proofs/`) are listed under "Proofs" in the dropdown and turn on proof mode by default. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
 
 Every night the site is rebuilt on Github Actions and the examples are pulled in.
 

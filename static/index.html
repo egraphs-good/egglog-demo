@@ -149,7 +149,33 @@
         };
         // previous saved serializations of egraphs for react viewer
         window.previousEGraphs = [];
+        let runId = 0;
+        let clearedThrough = 0;
+        let graphPending = false;
+
+        function unmountGraph() {
+            window.lastGraph?.mounted?.unmount();
+            window.lastGraph?.graphviz?.destroy();
+            window.lastGraph = null;
+            // Keep any outstanding render callbacks on the detached node.
+            const inner = document.getElementById("graph-inner");
+            inner.replaceWith(inner.cloneNode(false));
+        }
+
+        function clearGraph(through = runId) {
+            clearedThrough = through;
+            graphPending = false;
+            window.lastMessage = null;
+            window.previousEGraphs = [];
+            jsonoutput.textContent = "";
+            dotoutput.textContent = "";
+            unmountGraph();
+        }
+
         worker.onmessage = function (message) {
+            if (message.data.runId <= clearedThrough) {
+                return;
+            }
             console.log("got message", message);
             output.textContent = message.data.text;
             output.scrollTop = output.scrollHeight;
@@ -157,6 +183,7 @@
             refreshLog();
             // Proof runs carry no serialized e-graph (see the TODO on `.graph-only`).
             if (message.data.proofs) {
+                clearGraph(message.data.runId);
                 return;
             }
             window.lastMessage = message;
@@ -184,6 +211,9 @@
             if (enabled && ["jsontab", "dottab"].some(id => document.getElementById(id).style.display !== "none")) {
                 document.getElementById("outputtabbutton").click();
             }
+            if (!enabled && graphPending) {
+                window.fillGraph();
+            }
         }
 
         window.fillGraph = function () {
@@ -191,11 +221,16 @@
             if (!message) {
                 return;
             }
+            // A normal run can finish while the graph has no visible dimensions.
+            graphPending = proofsEnabled();
+            if (graphPending) {
+                return;
+            }
             const visualizerSelectValue = document.getElementById("visualizer-select").value;
+            if (window.lastGraph && window.lastGraph.type !== visualizerSelectValue) {
+                unmountGraph();
+            }
             if (visualizerSelectValue == "graphviz") {
-                if (window.lastGraph?.type === "elk") {
-                    window.lastGraph.mounted.unmount();
-                }
                 let graphContainer;
                 if (window.lastGraph?.type !== "graphviz") {
                     graphContainer = d3.select("#graph-inner");
@@ -218,9 +253,6 @@
                     .dot(message.data.dot).render();
                 window.lastGraph.graphviz = graphviz;
             } else {
-                if (window.lastGraph?.type === "graphviz") {
-                    window.lastGraph.graphviz.destroy();
-                }
                 let mounted;
                 if (window.lastGraph?.type !== "elk") {
                     mounted = mount(document.getElementById("graph-inner"));
@@ -260,31 +292,28 @@
         const DEFAULT_EXAMPLE = "01-basics";
 
         function loadEditor() {
+            clearGraph();
             let url = new URL(location);
-            setProofs(url.searchParams.get("proofs") === "1");
-            let example = url.searchParams.get("example");
-            let program = url.searchParams.get("program");
+            const proofs = url.searchParams.get("proofs");
+            const program = url.searchParams.get("program");
+            const example = url.searchParams.get("example") || (program ? null : DEFAULT_EXAMPLE);
+            const defaultProofs = Boolean(example && examples[example]?.proofs);
+            setProofs(proofs === null ? defaultProofs : proofs === "1");
             if (example) {
                 if (examples[example]) {
                     setProgram(examples[example].program);
-                    if (examples[example].proofs) {
-                        setProofs(true);
-                    }
                 } else {
                     console.warn("Bad example choice", example, "choices: ", Object.keys(examples));
                 }
-            } else if (program) {
+            } else {
                 let decompressed = decompressUrlSafe(program);
                 setProgram(decompressed);
-            } else if (examples[DEFAULT_EXAMPLE]) {
-                setProgram(examples[DEFAULT_EXAMPLE].program);
-            } else {
-                console.warn("Default example not found:", DEFAULT_EXAMPLE);
             }
             resetCursor();
         }
 
         window.clearEditor = function clearEditor() {
+            clearGraph();
             editor.setValue("");
             resetCursor();
         }
@@ -299,7 +328,7 @@
 
         window.run = function run() {
             let program = editor.getValue();
-            worker.postMessage({ program, proofs: proofsEnabled() });
+            worker.postMessage({ program, proofs: proofsEnabled(), runId: ++runId });
             console.log("posted a message to worker!")
             //output.textContent = "running..."
         }
@@ -432,6 +461,9 @@
                 if (content == examples[ex].program) {
                     state = ex;
                     url.searchParams.set("example", ex);
+                    if (examples[ex].proofs && !proofsEnabled()) {
+                        url.searchParams.set("proofs", "0");
+                    }
                     break;
                 }
             }
@@ -475,7 +507,7 @@
                 console.log("Loading example", select.value);
 
                 if (select.value) {
-                    window.previousEGraphs = [];
+                    clearGraph();
                     editor.setValue(examples[select.value].program);
                     setProofs(examples[select.value].proofs);
                     pushState()
