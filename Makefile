@@ -1,6 +1,6 @@
 # Makefile for egglog-demo web build and deploy
 
-.PHONY: all build dist serve clean
+.PHONY: all build dist serve clean static/examples.json
 
 PORT ?= 8080
 
@@ -21,8 +21,10 @@ tutorial-upstream:
 serve: all
 	python3 -m http.server $(PORT) --directory dist
 
+# Regenerated on every build so examples stay current. Written to a temporary
+# file first so a failed run leaves no empty examples.json behind.
 static/examples.json: tutorial-upstream
-	./examples.py  > $@
+	./examples.py > $@.tmp && mv $@.tmp $@
 
 clean:
 	rm -rf pkg dist tutorial-upstream static/examples.json
