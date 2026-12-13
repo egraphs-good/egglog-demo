@@ -13,7 +13,7 @@ crate-type = ["cdylib"]
 log = "0.4.19"
 egglog = { git = "https://github.com/egraphs-good/egglog.git", branch = "main", default-features = false, features = ["serde", "graphviz"]  }
 # TODO: back to `branch = "main"` once egraphs-good/egglog-experimental#88 merges.
-egglog-experimental = { git = "https://github.com/egraphs-good/egglog-experimental", rev = "7705e8fd605b6620d5cc9f4dff8fc508fae9ca18", default-features = false }
+egglog-experimental = { git = "https://github.com/egraphs-good/egglog-experimental", rev = "4f93c2ae6fcf96abe7b48fd82ef7c547c8cad6c6", default-features = false }
 wasm-logger = "0.2"
 serde_json = "1.0"
 console_error_panic_hook = "0.1.7"
