@@ -7,6 +7,8 @@ function log(level, str) {
 }
 
 const ready = wasm_bindgen("egglog_demo_bg.wasm");
+// The page renders proofs with this module (see showProofs in index.html).
+ready.then(() => self.postMessage({ viewer: wasm_bindgen.proof_viewer_js() }));
 self.onmessage = async event => {
     const { program, proofs, runId } = event.data;
     try {
@@ -17,9 +19,9 @@ self.onmessage = async event => {
         console.log("Got result from worker", result);
         // Can't send the result directly, since it contains a reference to the
         // wasm memory. Instead, we send the dot and text separately.
-        self.postMessage({ dot: result.dot, text: result.text, log: logbuffer, json: result.json, omitted: result.omitted, proofs, runId });
+        self.postMessage({ dot: result.dot, text: result.text, log: logbuffer, json: result.json, omitted: result.omitted, proofs, proofTexts: result.proofs, runId });
     } catch (error) {
         console.log(error);
-        self.postMessage({ dot: "", text: "Something panicked! Check the console logs...", log: logbuffer, json: "{}", proofs, runId });
+        self.postMessage({ dot: "", text: "Something panicked! Check the console logs...", log: logbuffer, json: "{}", proofs, proofTexts: [], runId });
     }
 };

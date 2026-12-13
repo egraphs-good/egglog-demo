@@ -65,6 +65,8 @@ make static/examples.json
 
 Examples in a `proofs` subdirectory (e.g. egglog's `tests/web-demo/proofs/`) are listed under "Proofs" in the dropdown and turn on proof mode by default. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
 
+In proof mode, each proof printed by `prove` is shown with egglog's interactive proof viewer. The wasm module hands the page the viewer from the egglog it runs (`egglog::proof::VIEWER_JS`), so it always matches the proofs.
+
 Every night the site is rebuilt on Github Actions and the examples are pulled in.
 
 ## License

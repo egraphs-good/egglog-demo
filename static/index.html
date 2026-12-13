@@ -113,11 +113,22 @@
             display: none !important;
         }
 
-        /* With the graph hidden, let the output fill the panel. */
-        body.proofs-mode .tabcontent {
+        body:not(.proofs-mode) .proofs-only {
+            display: none !important;
+        }
+
+        /* In proof mode, egglog's proof viewer takes the graph's place. */
+        #proof-view {
+            border-top: 2px solid gray;
             flex: 1 1 0;
-            height: auto;
-            resize: none;
+            overflow: auto;
+            padding: 10px;
+            font-family: system-ui, sans-serif;
+        }
+
+        #proof-view h3 {
+            font-size: 1em;
+            margin: 0.75em 0 0.25em;
         }
     </style>
 
@@ -170,9 +181,48 @@
             jsonoutput.textContent = "";
             dotoutput.textContent = "";
             unmountGraph();
+            clearProofs();
+        }
+
+        const NO_PROOFS = "Proofs printed by prove commands appear here.";
+        let resolveProofViewer;
+        const proofViewer = new Promise(resolve => { resolveProofViewer = resolve; });
+        let proofsShown = 0;
+
+        function clearProofs() {
+            proofsShown++;
+            document.getElementById("proof-view").replaceChildren(NO_PROOFS);
+        }
+
+        // Renders each proof with egglog's proof viewer.
+        async function showProofs(texts) {
+            const shown = ++proofsShown;
+            const { mount: mountProof } = await proofViewer;
+            // Cleared or replaced while the viewer was loading.
+            if (shown !== proofsShown) {
+                return;
+            }
+            const view = document.getElementById("proof-view");
+            view.replaceChildren(texts.length === 0 ? NO_PROOFS : "");
+            texts.forEach((text, i) => {
+                if (texts.length > 1) {
+                    const heading = document.createElement("h3");
+                    heading.textContent = `Proof ${i + 1}`;
+                    view.append(heading);
+                }
+                const proof = document.createElement("div");
+                view.append(proof);
+                mountProof(proof, text);
+            });
         }
 
         worker.onmessage = function (message) {
+            if (message.data.viewer) {
+                // egglog's proof viewer, sent by the worker once the wasm loads.
+                const url = URL.createObjectURL(new Blob([message.data.viewer], { type: "text/javascript" }));
+                resolveProofViewer(import(url));
+                return;
+            }
             if (message.data.runId <= clearedThrough) {
                 return;
             }
@@ -184,8 +234,10 @@
             // Proof runs carry no serialized e-graph (see the TODO on `.graph-only`).
             if (message.data.proofs) {
                 clearGraph(message.data.runId);
+                showProofs(message.data.proofTexts);
                 return;
             }
+            clearProofs();
             window.lastMessage = message;
             window.previousEGraphs.push(message.data.json);
             try {
@@ -639,6 +691,7 @@
         <div id="graph" class="graph-only">
             <div id="graph-inner"></div>
         </div>
+        <div id="proof-view" class="proofs-only">Proofs printed by prove commands appear here.</div>
     </div>
 </body>
 
