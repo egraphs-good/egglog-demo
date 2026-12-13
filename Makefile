@@ -24,7 +24,7 @@ serve: all
 # Regenerated on every build so examples stay current. Written to a temporary
 # file first so a failed run leaves no empty examples.json behind.
 static/examples.json: tutorial-upstream
-	./examples.py > $@.tmp && mv $@.tmp $@
+	trap 'rm -f $@.tmp' EXIT; ./examples.py > $@.tmp && mv $@.tmp $@
 
 clean:
-	rm -rf pkg dist tutorial-upstream static/examples.json
+	rm -rf pkg dist tutorial-upstream static/examples.json static/examples.json.tmp

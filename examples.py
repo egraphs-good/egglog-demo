@@ -11,19 +11,27 @@ metadata_process = subprocess.run(
     check=True,
 )
 
+metadata = json.loads(metadata_process.stdout)
+# egglog-experimental may depend on another version of egglog.
+resolve = metadata["resolve"]
+root = next(node for node in resolve["nodes"] if node["id"] == resolve["root"])
 root_paths = [
     Path(package["manifest_path"]).parent / "tests" / "web-demo"
-    for package in json.loads(metadata_process.stdout)["packages"]
-    if package["name"] in ["egglog", "egglog-experimental"]
+    for package in metadata["packages"]
+    if package["id"] in root["dependencies"]
+    and package["name"] in ["egglog", "egglog-experimental"]
 ]
 root_paths.append(Path(__file__).parent / "tutorial-upstream")
-egg_paths = [egg for path in root_paths for egg in path.glob("**/*.egg")]
-# Examples in a `proofs` directory need proof mode, as in egglog's own tests.
-result = {
-    path.stem: {
-        "program": path.read_text(encoding="utf-8"),
-        "proofs": path.parent.name == "proofs",
-    }
-    for path in egg_paths
-}
+result = {}
+sources = {}
+for directory in root_paths:
+    for path in sorted(directory.rglob("*.egg")):
+        name = path.stem
+        if name in sources:
+            sys.exit(f"Duplicate example {name!r}: {sources[name]} and {path}")
+        sources[name] = path
+        result[name] = {
+            "program": path.read_text(encoding="utf-8"),
+            "proofs": "proofs" in path.parent.relative_to(directory).parts,
+        }
 json.dump(result, sys.stdout, indent=2)
