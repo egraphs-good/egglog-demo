@@ -194,8 +194,9 @@
             document.getElementById("proof-view").replaceChildren(NO_PROOFS);
         }
 
-        // Renders each proof with egglog's proof viewer.
-        async function showProofs(texts) {
+        // Renders each proof with egglog's proof viewer. `program` is what
+        // printed them, for the viewer to show its rules as written.
+        async function showProofs(texts, program) {
             const shown = ++proofsShown;
             const { mount: mountProof } = await proofViewer;
             // Cleared or replaced while the viewer was loading.
@@ -212,7 +213,7 @@
                 }
                 const proof = document.createElement("div");
                 view.append(proof);
-                mountProof(proof, text);
+                mountProof(proof, text, { program });
             });
         }
 
@@ -234,7 +235,7 @@
             // Proof runs carry no serialized e-graph (see the TODO on `.graph-only`).
             if (message.data.proofs) {
                 clearGraph(message.data.runId);
-                showProofs(message.data.proofTexts);
+                showProofs(message.data.proofTexts, message.data.program);
                 return;
             }
             clearProofs();
