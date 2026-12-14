@@ -173,6 +173,12 @@
         }
 
         worker.onmessage = function (message) {
+            if (message.data.checkId !== undefined) {
+                if (message.data.checkId === checkId && message.data.requiresProofs && !proofsEnabled()) {
+                    setProofs(true);
+                }
+                return;
+            }
             if (message.data.runId <= clearedThrough) {
                 return;
             }
@@ -184,7 +190,15 @@
             // Proof runs carry no serialized e-graph (see the TODO on `.graph-only`).
             if (message.data.proofs) {
                 clearGraph(message.data.runId);
+                // Programs that use `prove` run with proofs even when the box is unchecked.
+                if (!proofsEnabled()) {
+                    setProofs(true);
+                }
                 return;
+            }
+            // Leave proof mode if only the last program's `prove` turned it on.
+            if (proofsEnabled() && !proofsChosen) {
+                setProofs(false);
             }
             window.lastMessage = message;
             window.previousEGraphs.push(message.data.json);
@@ -202,6 +216,19 @@
 
         function proofsEnabled() {
             return document.getElementById("proofs").checked;
+        }
+
+        // Whether the user asked for proofs. Programs that use `prove` get them regardless.
+        let proofsChosen = false;
+        window.chooseProofs = function chooseProofs(enabled) {
+            proofsChosen = enabled;
+            setProofs(enabled);
+        }
+
+        // Switch to proof mode right away if `program` needs it, instead of on its first run.
+        let checkId = 0;
+        function checkProofs(program) {
+            worker.postMessage({ check: program, checkId: ++checkId });
         }
 
         window.setProofs = function setProofs(enabled) {
@@ -297,11 +324,10 @@
             const proofs = url.searchParams.get("proofs");
             const program = url.searchParams.get("program");
             const example = url.searchParams.get("example") || (program ? null : DEFAULT_EXAMPLE);
-            const defaultProofs = Boolean(example && examples[example]?.proofs);
-            setProofs(proofs === null ? defaultProofs : proofs === "1");
+            chooseProofs(proofs === "1");
             if (example) {
                 if (examples[example]) {
-                    setProgram(examples[example].program);
+                    setProgram(examples[example]);
                 } else {
                     console.warn("Bad example choice", example, "choices: ", Object.keys(examples));
                 }
@@ -309,6 +335,7 @@
                 let decompressed = decompressUrlSafe(program);
                 setProgram(decompressed);
             }
+            checkProofs(editor.getValue());
             resetCursor();
         }
 
@@ -328,7 +355,7 @@
 
         window.run = function run() {
             let program = editor.getValue();
-            worker.postMessage({ program, proofs: proofsEnabled(), runId: ++runId });
+            worker.postMessage({ program, proofs: proofsChosen, runId: ++runId });
             console.log("posted a message to worker!")
             //output.textContent = "running..."
         }
@@ -451,19 +478,16 @@
             url.searchParams.delete("program");
             url.searchParams.delete("example");
             url.searchParams.delete("proofs");
-            if (proofsEnabled()) {
+            if (proofsChosen) {
                 url.searchParams.set("proofs", "1");
             }
 
             let state;
             let content = editor.getValue();
             for (let ex in examples) {
-                if (content == examples[ex].program) {
+                if (content == examples[ex]) {
                     state = ex;
                     url.searchParams.set("example", ex);
-                    if (examples[ex].proofs && !proofsEnabled()) {
-                        url.searchParams.set("proofs", "0");
-                    }
                     break;
                 }
             }
@@ -490,17 +514,11 @@
             examples = await fetch("examples.json").then(r => r.json());
             let select = document.getElementById("examples");
             let sortedNames = Object.keys(examples).sort();
-            // Proof examples are listed last, in their own group.
-            let proofGroup = document.createElement("optgroup");
-            proofGroup.label = "Proofs";
             for (let name of sortedNames) {
                 let node = document.createElement("option");
                 node.value = name;
                 node.textContent = name;
-                (examples[name].proofs ? proofGroup : select).appendChild(node);
-            }
-            if (proofGroup.children.length > 0) {
-                select.appendChild(proofGroup);
+                select.appendChild(node);
             }
 
             select.onchange = function () {
@@ -508,8 +526,9 @@
 
                 if (select.value) {
                     clearGraph();
-                    editor.setValue(examples[select.value].program);
-                    setProofs(examples[select.value].proofs);
+                    editor.setValue(examples[select.value]);
+                    chooseProofs(false);
+                    checkProofs(examples[select.value]);
                     pushState()
                 }
                 select.value = "";
@@ -584,7 +603,7 @@
             <select name="examples" id="examples">
                 <option value=""> Load an example </option>
             </select>
-            <label><input type="checkbox" id="proofs" onchange="setProofs(this.checked)"> Proofs</label>
+            <label title="Programs that use prove turn this on by themselves"><input type="checkbox" id="proofs" onchange="chooseProofs(this.checked)"> Proofs</label>
             <select name="select visualizer" id="visualizer-select" class="graph-only">
                 <option value="graphviz">Graphviz</option>
                 <option value="elk">React Flow</option>

@@ -9,10 +9,22 @@ pub struct Result {
     pub dot: String,
     pub json: String,
     pub omitted: String,
+    /// Whether the program ran with proofs enabled.
+    pub proofs: bool,
 }
 
+/// Whether `input` uses a command such as `prove` that needs proofs enabled.
+#[wasm_bindgen]
+pub fn requires_proofs(input: &str) -> bool {
+    egglog_experimental::new_experimental_egraph()
+        .requires_proofs(None, input)
+        .unwrap_or(false)
+}
+
+/// Runs `input`, with proofs enabled if `proofs` is set or the program needs them.
 #[wasm_bindgen]
 pub fn run_program(input: &str, proofs: bool) -> Result {
+    let proofs = proofs || requires_proofs(input);
     let mut egraph = if proofs {
         // The experimental `run-schedule` shadows the built-in command with a
         // user-defined command that proof encoding does not support.
@@ -29,6 +41,7 @@ pub fn run_program(input: &str, proofs: bool) -> Result {
             dot: "".to_string(),
             omitted: "".to_string(),
             json: "{}".to_string(),
+            proofs,
         },
         Ok(outputs) => {
             let output = egraph.serialize(SerializeConfig {
@@ -45,6 +58,7 @@ pub fn run_program(input: &str, proofs: bool) -> Result {
                 dot: output.egraph.to_dot(),
                 omitted: output.omitted_description(),
                 json: serde_json::to_string(&output.egraph).unwrap(),
+                proofs,
             }
         }
         Err(e) => Result {
@@ -52,6 +66,7 @@ pub fn run_program(input: &str, proofs: bool) -> Result {
             dot: "".to_string(),
             omitted: "".to_string(),
             json: "{}".to_string(),
+            proofs,
         },
     }
 }
