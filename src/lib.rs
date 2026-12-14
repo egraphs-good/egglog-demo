@@ -13,10 +13,13 @@ pub struct Result {
 
 #[wasm_bindgen]
 pub fn run_program(input: &str, proofs: bool) -> Result {
-    let mut egraph = egglog_experimental::new_experimental_egraph();
-    if proofs {
-        egraph = egraph.with_proofs_enabled();
-    }
+    let mut egraph = if proofs {
+        // The experimental `run-schedule` shadows the built-in command with a
+        // user-defined command that proof encoding does not support.
+        egglog_experimental::EGraph::default().with_proofs_enabled()
+    } else {
+        egglog_experimental::new_experimental_egraph()
+    };
     match egraph.parse_and_run_program(Some("web-demo.egg".into()), input) {
         // TODO: `serialize` does not understand the proof encoding yet: it emits the
         // internal proof tables and puts every term in its own e-class. Skip it in
