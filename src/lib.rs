@@ -1,4 +1,4 @@
-use egglog_experimental::SerializeConfig;
+use egglog_experimental::{CommandOutput, SerializeConfig};
 use log::{Level, Log, Metadata, Record};
 use wasm_bindgen::prelude::*;
 use web_sys::console;
@@ -9,6 +9,22 @@ pub struct Result {
     pub dot: String,
     pub json: String,
     pub omitted: String,
+    /// The text of each proof printed by a `prove` command.
+    pub proofs: Vec<String>,
+}
+
+fn proof_texts(outputs: &[CommandOutput]) -> Vec<String> {
+    outputs
+        .iter()
+        .filter(|output| matches!(output, CommandOutput::ProveExists { .. }))
+        .map(|output| output.to_string())
+        .collect()
+}
+
+/// egglog's proof viewer module, from the egglog that prints the proofs.
+#[wasm_bindgen]
+pub fn proof_viewer_js() -> String {
+    egglog_experimental::proof::VIEWER_JS.to_string()
 }
 
 #[wasm_bindgen]
@@ -29,6 +45,7 @@ pub fn run_program(input: &str, proofs: bool) -> Result {
             dot: "".to_string(),
             omitted: "".to_string(),
             json: "{}".to_string(),
+            proofs: proof_texts(&outputs),
         },
         Ok(outputs) => {
             let output = egraph.serialize(SerializeConfig {
@@ -45,6 +62,7 @@ pub fn run_program(input: &str, proofs: bool) -> Result {
                 dot: output.egraph.to_dot(),
                 omitted: output.omitted_description(),
                 json: serde_json::to_string(&output.egraph).unwrap(),
+                proofs: vec![],
             }
         }
         Err(e) => Result {
@@ -52,6 +70,7 @@ pub fn run_program(input: &str, proofs: bool) -> Result {
             dot: "".to_string(),
             omitted: "".to_string(),
             json: "{}".to_string(),
+            proofs: vec![],
         },
     }
 }
