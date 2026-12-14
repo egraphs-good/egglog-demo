@@ -30,8 +30,5 @@ for directory in root_paths:
         if name in sources:
             sys.exit(f"Duplicate example {name!r}: {sources[name]} and {path}")
         sources[name] = path
-        result[name] = {
-            "program": path.read_text(encoding="utf-8"),
-            "proofs": "proofs" in path.parent.relative_to(directory).parts,
-        }
+        result[name] = path.read_text(encoding="utf-8")
 json.dump(result, sys.stdout, indent=2)

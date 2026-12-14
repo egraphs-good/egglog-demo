@@ -63,7 +63,7 @@ The web demo loads its example programs from the `tests` directories of the upst
 make static/examples.json
 ```
 
-Examples in a `proofs` subdirectory (e.g. egglog's `tests/web-demo/proofs/`) are listed under "Proofs" in the dropdown and turn on proof mode by default. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
+Programs that use `prove` or `prove-exists` run in proof mode automatically. If you want to add or update examples, edit them in the upstream repos and re-run the above command.
 
 Every night the site is rebuilt on Github Actions and the examples are pulled in.
 
